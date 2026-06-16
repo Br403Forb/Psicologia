@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Inventário de Depressão de Beck - BDI</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --terra: #8B5E3C;
+    --terra-light: #C4956A;
+    --sage: #6B7C5C;
+    --sage-light: #A8B89A;
+    --cream: #F7F3EE;
+    --warm-gray: #E8E2DA;
+    --dark: #2C2416;
+    --text: #3D3226;
+    --border: #D4C9B8;
+    --selected: #8B5E3C;
+    --selected-bg: #F5EDE4;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Georgia', serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--terra) 0%, #6B3F22 100%);
+    color: white;
+    padding: 2.5rem 1.5rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -30px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .header h1 {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: normal;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.4rem;
+    position: relative;
+  }
+  .header p {
+    font-size: 0.9rem;
+    opacity: 0.8;
+    font-family: sans-serif;
+    position: relative;
+  }
+  .header-line {
+    width: 60px; height: 2px;
+    background: rgba(255,255,255,0.4);
+    margin: 1rem auto;
+  }
+
+  /* CONTAINER */
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 4rem;
+  }
+
+  /* DADOS PESSOAIS */
+  .dados-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .dados-card h2 {
+    font-size: 1rem;
+    color: var(--terra);
+    margin-bottom: 1rem;
+    font-family: sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+  }
+  .dados-grid {
+    display: grid;
+    grid-template-columns: 1fr 90px 130px;
+    gap: 0.8rem;
+  }
+  @media (max-width: 540px) {
+    .dados-grid { grid-template-columns: 1fr; }
+  }
+  .dados-grid input {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-family: sans-serif;
+    font-size: 1rem;
+    color: var(--text);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .dados-grid input:focus { border-color: var(--terra); }
+  /* Remove spinners from number inputs */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; }
+
+  /* INSTRUÇÃO */
+  .instrucao {
+    background: #FDF6EE;
+    border-left: 3px solid var(--terra-light);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: #5A4535;
+  }
+  .instrucao strong { color: var(--terra); }
+
+  /* PROGRESSO */
+  .progress-wrap {
+    margin-bottom: 1.5rem;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-family: sans-serif;
+    font-size: 0.8rem;
+    color: var(--sage);
+    margin-bottom: 0.4rem;
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--warm-gray);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--terra-light), var(--terra));
+    border-radius: 10px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* QUESTÕES */
+  .questao-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 1.4rem 1.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .questao-card.respondida {
+    border-color: var(--sage-light);
+    box-shadow: 0 2px 12px rgba(107,124,92,0.15);
+  }
+  .questao-header {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+  }
+  .questao-num {
+    background: var(--terra);
+    color: white;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .questao-card.respondida .questao-num {
+    background: var(--sage);
+  }
+  .questao-titulo {
+    font-size: 0.78rem;
+    font-family: sans-serif;
+    color: var(--sage);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* OPÇÕES */
+  .opcoes { display: flex; flex-direction: column; gap: 0.5rem; }
+  .opcao {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    border: 1.5px solid var(--warm-gray);
+    cursor: pointer;
+    transition: all 0.18s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 48px;
+  }
+  @media (hover: hover) {
+    .opcao:hover {
+      border-color: var(--terra-light);
+      background: #FDF6EE;
+    }
+  }
+  .opcao.selecionada {
+    border-color: var(--selected);
+    background: var(--selected-bg);
+  }
+  .opcao-num {
+    font-family: sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--terra-light);
+    min-width: 20px;
+    line-height: 1.4;
+    flex-shrink: 0;
+  }
+  .opcao.selecionada .opcao-num { color: var(--terra); }
+  .opcao-texto {
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  /* MARCADOR VISUAL */
+  .check-icon {
+    margin-left: auto;
+    opacity: 0;
+    color: var(--sage);
+    font-size: 1rem;
+    flex-shrink: 0;
+    transition: opacity 0.2s;
+  }
+  .opcao.selecionada .check-icon { opacity: 1; }
+
+  /* BOTÕES */
+  .btn-row {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+  }
+  .btn {
+    flex: 1;
+    min-width: 140px;
+    padding: 0.9rem 1.5rem;
+    border-radius: 100px;
+    border: none;
+    cursor: pointer;
+    font-family: sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--terra-light), var(--terra));
+    color: white;
+    box-shadow: 0 4px 14px rgba(139,94,60,0.35);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(139,94,60,0.45);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-secondary {
+    background: white;
+    color: var(--terra);
+    border: 1.5px solid var(--terra-light);
+  }
+  .btn-secondary:hover { background: var(--selected-bg); }
+
+  /* AVISO FALTANDO */
+  .aviso {
+    display: none;
+    background: #FFF3CD;
+    border: 1px solid #F0C060;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: sans-serif;
+    font-size: 0.85rem;
+    color: #7A5A10;
+    margin-top: 1rem;
+  }
+  .aviso.visivel { display: block; }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    font-family: sans-serif;
+    font-size: 0.75rem;
+    color: #A09080;
+    padding: 2rem 1rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  @media print {
+    .btn-row, .header::before, .header::after { display: none; }
+  }
+
+  /* MOBILE FIXES */
+  @media (max-width: 600px) {
+    .container { padding: 1rem 0.75rem 4rem; }
+    .questao-card { padding: 1.2rem 1rem; }
+    .dados-card { padding: 1.2rem 1rem; }
+    .questao-titulo { font-size: 0.82rem; }
+    .btn { min-width: 120px; font-size: 0.88rem; padding: 0.85rem 1rem; }
+    .instrucao { font-size: 0.86rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Inventário de Depressão de Beck</h1>
+  <div class="header-line"></div>
+  <p>BDI — Escala de autoavaliação</p>
+</div>
+
+<div class="container">
+
+  <!-- DADOS PESSOAIS -->
+  <div class="dados-card">
+    <h2>Identificação</h2>
+    <div class="dados-grid">
+      <input type="text" id="nome" placeholder="Nome completo" autocomplete="name">
+      <input type="number" id="idade" placeholder="Idade" min="0" max="120" inputmode="numeric" pattern="[0-9]*">
+      <input type="text" id="data" placeholder="DD/MM/AAAA" inputmode="numeric" maxlength="10">
+    </div>
+  </div>
+
+  <!-- INSTRUÇÃO -->
+  <div class="instrucao">
+    Este questionário consiste em <strong>21 grupos de afirmações</strong>. Leia cada grupo com atenção e selecione o número (0, 1, 2 ou 3) que melhor descreve a maneira como você se tem sentido na <strong>última semana, incluindo hoje</strong>. Se várias afirmações num grupo parecerem se aplicar igualmente bem, escolha a de número mais alto. <strong>Leia todas as afirmações em cada grupo antes de fazer sua escolha.</strong>
+  </div>
+
+  <!-- PROGRESSO -->
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="progresso-texto">0 de 21 questões respondidas</span>
+      <span id="progresso-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+
+  <!-- QUESTÕES -->
+  <div id="questoes"></div>
+
+  <div class="aviso" id="aviso">
+    ⚠️ Por favor, responda todas as questões antes de gerar o PDF.
+  </div>
+
+  <!-- BOTÕES -->
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="limpar()">Limpar tudo</button>
+    <button class="btn btn-primary" onclick="gerarPDF()">⬇ Baixar PDF</button>
+  </div>
+
+</div>
+
+<div class="footer">
+  Inventário de Depressão de Beck (BDI) — Instrumento de rastreio, não substitui avaliação clínica profissional.
+</div>
+
+<script>
+const questoes = [
+  {
+    tema: "Tristeza",
+    opcoes: [
+      "Não me sinto triste.",
+      "Eu me sinto triste.",
+      "Estou sempre triste e não consigo sair disto.",
+      "Estou tão triste ou infeliz que não consigo suportar."
+    ]
+  },
+  {
+    tema: "Pessimismo",
+    opcoes: [
+      "Não estou especialmente desanimado quanto ao futuro.",
+      "Eu me sinto desanimado quanto ao futuro.",
+      "Acho que nada tenho a esperar.",
+      "Acho o futuro sem esperanças e tenho a impressão de que as coisas não podem melhorar."
+    ]
+  },
+  {
+    tema: "Senso de fracasso",
+    opcoes: [
+      "Não me sinto um fracasso.",
+      "Acho que fracassei mais do que uma pessoa comum.",
+      "Quando olho pra trás, na minha vida, tudo o que posso ver é um monte de fracassos.",
+      "Acho que, como pessoa, sou um completo fracasso."
+    ]
+  },
+  {
+    tema: "Perda de satisfação",
+    opcoes: [
+      "Tenho tanto prazer em tudo como antes.",
+      "Não sinto mais prazer nas coisas como antes.",
+      "Não encontro um prazer real em mais nada.",
+      "Estou insatisfeito ou aborrecido com tudo."
+    ]
+  },
+  {
+    tema: "Sentimentos de culpa",
+    opcoes: [
+      "Não me sinto especialmente culpado.",
+      "Eu me sinto culpado grande parte do tempo.",
+      "Eu me sinto culpado na maior parte do tempo.",
+      "Eu me sinto sempre culpado."
+    ]
+  },
+  {
+    tema: "Sentimentos de punição",
+    opcoes: [
+      "Não acho que esteja sendo punido.",
+      "Acho que posso ser punido.",
+      "Creio que vou ser punido.",
+      "Acho que estou sendo punido."
+    ]
+  },
+  {
+    tema: "Auto-depreciação",
+    opcoes: [
+      "Não me sinto decepcionado comigo mesmo.",
+      "Estou decepcionado comigo mesmo.",
+      "Estou enojado de mim.",
+      "Eu me odeio."
+    ]
+  },
+  {
+    tema: "Autoacusações",
+    opcoes: [
+      "Não me sinto de qualquer modo pior que os outros.",
+      "Sou crítico em relação a mim por minhas fraquezas ou erros.",
+      "Eu me culpo sempre por minhas falhas.",
+      "Eu me culpo por tudo de mal que acontece."
+    ]
+  },
+  {
+    tema: "Ideias suicidas",
+    opcoes: [
+      "Não tenho quaisquer ideias de me matar.",
+      "Tenho ideias de me matar, mas não as executaria.",
+      "Gostaria de me matar.",
+      "Eu me mataria se tivesse oportunidade."
+    ]
+  },
+  {
+    tema: "Episódios de choro",
+    opcoes: [
+      "Não choro mais que o habitual.",
+      "Choro mais agora do que costumava.",
+      "Agora, choro o tempo todo.",
+      "Costumava ser capaz de chorar, mas agora não consigo, mesmo que o queira."
+    ]
+  },
+  {
+    tema: "Irritabilidade",
+    opcoes: [
+      "Não sou mais irritado agora do que já fui.",
+      "Fico aborrecido ou irritado mais facilmente do que costumava.",
+      "Agora, eu me sinto irritado o tempo todo.",
+      "Não me irrito mais com coisas que costumavam me irritar."
+    ]
+  },
+  {
+    tema: "Retraimento social",
+    opcoes: [
+      "Não perdi o interesse pelas outras pessoas.",
+      "Estou menos interessado pelas outras pessoas do que costumava estar.",
+      "Perdi a maior parte do meu interesse pelas outras pessoas.",
+      "Perdi todo o meu interesse pelas outras pessoas."
+    ]
+  },
+  {
+    tema: "Indecisão",
+    opcoes: [
+      "Tomo decisões tão bem quanto antes.",
+      "Adio as tomadas de decisões mais do que costumava.",
+      "Tenho maior dificuldade em tomar decisões do que antes.",
+      "Não consigo mais tomar decisões."
+    ]
+  },
+  {
+    tema: "Imagem corporal",
+    opcoes: [
+      "Não acho que pareço pior do que antes.",
+      "Estou preocupado em estar parecendo velho ou sem atrativo.",
+      "Acho que há mudanças permanentes na minha aparência que me fazem parecer sem atrativo.",
+      "Acredito que pareço feio."
+    ]
+  },
+  {
+    tema: "Inibição para o trabalho",
+    opcoes: [
+      "Posso trabalhar tão bem quanto antes.",
+      "Preciso de um esforço extra para começar qualquer coisa.",
+      "Tenho que me esforçar muito para fazer qualquer coisa.",
+      "Não consigo fazer nenhum trabalho."
+    ]
+  },
+  {
+    tema: "Insônia",
+    opcoes: [
+      "Consigo dormir tão bem quanto antes.",
+      "Não durmo tão bem quanto costumava.",
+      "Acordo uma ou duas horas mais cedo e não retorno ao sono.",
+      "Acordo várias horas mais cedo e não consigo retornar ao sono."
+    ]
+  },
+  {
+    tema: "Fatigabilidade",
+    opcoes: [
+      "Não fico mais cansado do que o habitual.",
+      "Fico cansado com mais facilidade do que costumava.",
+      "Fico cansado em fazer qualquer coisa.",
+      "Estou cansado demais para fazer qualquer coisa."
+    ]
+  },
+  {
+    tema: "Perda de apetite",
+    opcoes: [
+      "O meu apetite não está pior do que o habitual.",
+      "Meu apetite não é tão bom como costumava ser.",
+      "Meu apetite é muito pior agora.",
+      "Não tenho mais nenhum apetite."
+    ]
+  },
+  {
+    tema: "Perda de peso",
+    opcoes: [
+      "Não perdi muito peso, se é que perdi algum ultimamente.",
+      "Perdi mais de 2,5 kg.",
+      "Perdi mais de 5 kg.",
+      "Perdi mais de 7,5 kg."
+    ]
+  },
+  {
+    tema: "Preocupações somáticas",
+    opcoes: [
+      "Não estou preocupado com minha saúde mais do que o habitual.",
+      "Estou preocupado com problemas físicos como dores, perturbações do estômago ou constipação.",
+      "Estou muito preocupado com problemas físicos e é difícil pensar em outra coisa.",
+      "Estou tão preocupado com meus problemas físicos que não consigo pensar em qualquer outra coisa."
+    ]
+  },
+  {
+    tema: "Diminuição da libido",
+    opcoes: [
+      "Não tenho observado qualquer mudança recente no meu interesse sexual.",
+      "Estou menos interessado por sexo do que costumava.",
+      "Estou muito menos interessado por sexo agora.",
+      "Perdi completamente o interesse por sexo."
+    ]
+  }
+];
+
+const respostas = new Array(21).fill(null);
+
+function render() {
+  const container = document.getElementById('questoes');
+  container.innerHTML = '';
+  questoes.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'questao-card' + (respostas[qi] !== null ? ' respondida' : '');
+    card.id = `q${qi}`;
+    card.innerHTML = `
+      <div class="questao-header">
+        <div class="questao-num">${qi + 1}</div>
+        <div class="questao-titulo">${q.tema}</div>
+      </div>
+      <div class="opcoes">
+        ${q.opcoes.map((txt, oi) => `
+          <div class="opcao ${respostas[qi] === oi ? 'selecionada' : ''}" onclick="selecionar(${qi}, ${oi})">
+            <span class="opcao-num">${oi}</span>
+            <span class="opcao-texto">${txt}</span>
+            <span class="check-icon">✓</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+  atualizarProgresso();
+}
+
+function selecionar(qi, oi) {
+  respostas[qi] = oi;
+  // Atualiza só o card clicado
+  const card = document.getElementById(`q${qi}`);
+  card.className = 'questao-card respondida';
+  card.querySelectorAll('.opcao').forEach((el, i) => {
+    el.className = 'opcao' + (i === oi ? ' selecionada' : '');
+  });
+  atualizarProgresso();
+  document.getElementById('aviso').classList.remove('visivel');
+
+  // Scroll para a próxima questão não respondida
+  const proximaNaoRespondida = respostas.findIndex((r, idx) => r === null && idx > qi);
+  if (proximaNaoRespondida !== -1) {
+    setTimeout(() => {
+      const proxCard = document.getElementById(`q${proximaNaoRespondida}`);
+      if (proxCard) {
+        const offset = proxCard.getBoundingClientRect().top + window.scrollY - 80;
+        window.scrollTo({ top: offset, behavior: 'smooth' });
+      }
+    }, 150);
+  } else {
+    // Todas respondidas ou é a última — scroll para os botões
+    const todasRespondidas = respostas.filter(r => r !== null).length;
+    if (todasRespondidas === 21) {
+      setTimeout(() => {
+        document.querySelector('.btn-row').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 200);
+    }
+  }
+}
+
+function atualizarProgresso() {
+  const respondidas = respostas.filter(r => r !== null).length;
+  const pct = Math.round((respondidas / 21) * 100);
+  document.getElementById('progresso-texto').textContent = `${respondidas} de 21 questões respondidas`;
+  document.getElementById('progresso-pct').textContent = `${pct}%`;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function limpar() {
+  respostas.fill(null);
+  document.getElementById('aviso').classList.remove('visivel');
+  document.getElementById('nome').value = '';
+  document.getElementById('idade').value = '';
+  document.getElementById('data').value = '';
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function gerarPDF() {
+  const faltando = respostas.filter(r => r === null).length;
+  if (faltando > 0) {
+    document.getElementById('aviso').classList.add('visivel');
+    const idx = respostas.findIndex(r => r === null);
+    document.getElementById(`q${idx}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  document.getElementById('aviso').classList.remove('visivel');
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, margin = 18;
+  let y = 0;
+
+  // Paleta
+  const TERRA = [139, 94, 60];
+  const SAGE = [107, 124, 92];
+  const CREAM = [247, 243, 238];
+  const DARK = [44, 36, 22];
+  const BORDER = [212, 201, 184];
+
+  function addPage() {
+    doc.addPage();
+    y = 20;
+  }
+  function checkY(needed) {
+    if (y + needed > 275) addPage();
+  }
+
+  // Header
+  doc.setFillColor(...TERRA);
+  doc.rect(0, 0, W, 38, 'F');
+  doc.setFillColor(255,255,255,0.08);
+
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('Inventário de Depressão de Beck — BDI', W/2, 16, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(255,255,255);
+  doc.text('Escala de autoavaliação — Resultado individual', W/2, 24, { align: 'center' });
+
+  // Linha decorativa
+  doc.setDrawColor(255,255,255,80);
+  doc.setLineWidth(0.3);
+  doc.line(margin, 29, W - margin, 29);
+
+  y = 48;
+
+  // Dados pessoais
+  const nome = document.getElementById('nome').value || '—';
+  const idade = document.getElementById('idade').value || '—';
+  const data = document.getElementById('data').value || new Date().toLocaleDateString('pt-BR');
+
+  doc.setFillColor(...CREAM);
+  doc.roundedRect(margin, y, W - margin*2, 18, 3, 3, 'F');
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(margin, y, W - margin*2, 18, 3, 3, 'S');
+
+  doc.setTextColor(...TERRA);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.text('NOME:', margin + 4, y + 6);
+  doc.text('IDADE:', margin + 100, y + 6);
+  doc.text('DATA:', margin + 130, y + 6);
+
+  doc.setTextColor(...DARK);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text(nome, margin + 16, y + 6);
+  doc.text(String(idade), margin + 113, y + 6);
+  doc.text(data, margin + 141, y + 6);
+
+  // Segunda linha
+  doc.setTextColor(80,60,40);
+  doc.setFontSize(7.5);
+  doc.setFont('helvetica', 'italic');
+  doc.text('Pontuação refere-se à última semana, incluindo hoje.', margin + 4, y + 13);
+  y += 26;
+
+  // Questões
+  doc.setFontSize(9);
+  questoes.forEach((q, qi) => {
+    const resp = respostas[qi];
+    checkY(28);
+
+    // Header questão
+    doc.setFillColor(resp !== null ? SAGE[0] : TERRA[0], resp !== null ? SAGE[1] : TERRA[1], resp !== null ? SAGE[2] : TERRA[2]);
+    doc.circle(margin + 4, y + 4, 4, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.text(String(qi + 1), margin + 4, y + 5.5, { align: 'center' });
+
+    doc.setTextColor(...DARK);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text(q.tema.toUpperCase(), margin + 11, y + 5.5);
+
+    doc.setTextColor(...SAGE);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text(`Resposta: ${resp !== null ? resp : '—'}`, W - margin - 2, y + 5.5, { align: 'right' });
+
+    y += 10;
+
+    q.opcoes.forEach((txt, oi) => {
+      checkY(8);
+      const selecionada = resp === oi;
+
+      if (selecionada) {
+        doc.setFillColor(245, 237, 228);
+        doc.roundedRect(margin + 8, y - 1, W - margin*2 - 8, 8, 2, 2, 'F');
+        doc.setDrawColor(...TERRA);
+        doc.setLineWidth(0.4);
+        doc.roundedRect(margin + 8, y - 1, W - margin*2 - 8, 8, 2, 2, 'S');
+      }
+
+      // Círculo de seleção
+      doc.setDrawColor(...BORDER);
+      doc.setLineWidth(0.4);
+      doc.circle(margin + 14, y + 2.5, 3, 'S');
+
+      if (selecionada) {
+        doc.setFillColor(...TERRA);
+        doc.circle(margin + 14, y + 2.5, 1.8, 'F');
+      }
+
+      // Número
+      doc.setTextColor(selecionada ? TERRA[0] : 140, selecionada ? TERRA[1] : 120, selecionada ? TERRA[2] : 100);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text(String(oi), margin + 20, y + 3.5);
+
+      // Texto
+      doc.setTextColor(selecionada ? DARK[0] : 100, selecionada ? DARK[1] : 90, selecionada ? DARK[2] : 80);
+      doc.setFont(selecionada ? 'helvetica' : 'helvetica', selecionada ? 'bold' : 'normal');
+      doc.setFontSize(8);
+
+      const lines = doc.splitTextToSize(txt, W - margin*2 - 30);
+      doc.text(lines, margin + 25, y + 3.5);
+
+      y += 8 * lines.length;
+    });
+
+    // Linha separadora
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.2);
+    doc.line(margin, y + 2, W - margin, y + 2);
+    y += 8;
+  });
+
+  // Rodapé
+  checkY(20);
+  y += 4;
+  doc.setFillColor(245, 237, 228);
+  doc.rect(0, 285, W, 12, 'F');
+  doc.setTextColor(160, 144, 128);
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(7);
+  doc.text('Inventário de Depressão de Beck (BDI) — Instrumento de rastreio. Não substitui avaliação clínica profissional.', W/2, 292, { align: 'center' });
+
+  // Numeração de páginas
+  const totalPgs = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPgs; i++) {
+    doc.setPage(i);
+    doc.setTextColor(160,144,128);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7);
+    doc.text(`${i} / ${totalPgs}`, W - margin, 292, { align: 'right' });
+  }
+
+  doc.save('BDI-Inventario-Depressao-Beck.pdf');
+}
+
+// Inicializa quando o DOM estiver pronto
+function init() {
+  render();
+
+  // Preenche data atual
+  const hoje = new Date();
+  document.getElementById('data').value = hoje.toLocaleDateString('pt-BR');
+
+  // Formatação automática da data enquanto digita
+  document.getElementById('data').addEventListener('input', function(e) {
+    let v = e.target.value.replace(/\D/g, '');
+    if (v.length >= 3 && v.length <= 4) v = v.slice(0,2) + '/' + v.slice(2);
+    else if (v.length >= 5) v = v.slice(0,2) + '/' + v.slice(2,4) + '/' + v.slice(4,8);
+    e.target.value = v;
+  });
+
+  // Impede letras no campo idade
+  document.getElementById('idade').addEventListener('keypress', function(e) {
+    if (!/[0-9]/.test(e.key)) e.preventDefault();
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
